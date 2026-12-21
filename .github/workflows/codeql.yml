@@ -14,10 +14,10 @@ name: CodeQL
 # duplicate scanner.
 #
 # Default setup ran on every push:main *and* every PR with NO concurrency
-# group: rapid squash-merges spun up N parallel main analyses, and even
-# docs-only commits got fully scanned. That is pure waste — the PR head is
+# group: rapid squash-merges (the flow until 2026-11-13) spun up N parallel
+# main analyses, and even docs-only commits got fully scanned. That is pure waste — the PR head is
 # the source we care about and it is already analyzed on `pull_request`;
-# the post-merge push:main re-run only re-scans the exact same source under
+# the post-landing push:main re-run only re-scans the exact same source under
 # a new SHA (same rationale ci.yml states for skipping push:main, lines
 # ~3-7). So: PR + a weekly baseline only, paths-ignore for non-code, and
 # concurrency cancel-in-progress — mirrors ci.yml. (ADR-0036 later added a

@@ -6,6 +6,11 @@
 #   ./scripts/local-ci.sh            # build image (cached) + run all checks
 #   LOCAL_CI_OFFLINE=1 ./scripts/local-ci.sh   # also cut the network (warm/offline proof)
 #
+# Runs share one Gradle volume, so they are serialised: the host mode takes an
+# exclusive flock before any container starts and a second run waits for its
+# turn (LOCAL_CI_LOCK, LOCAL_CI_LOCK_WAIT; see scripts/lib/gradle-lock.sh).
+# The container is named unraidcontrol-localci-<worktree directory name>.
+#
 # One file, two modes: on the host it builds the image and re-invokes
 # itself inside the container; inside the container it runs Gradle.
 #
@@ -59,8 +64,12 @@ REPO="$(git rev-parse --show-toplevel)"
 HOST_UID="$(id -u)"
 HOST_GID="$(id -g)"
 
+# shellcheck source=lib/gradle-lock.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/gradle-lock.sh"
+gradle_lock_acquire "${REPO}"
+
 echo "==> Building image ${IMAGE} (cached if unchanged)…"
-docker build \
+gradle_lock_run docker build \
   --build-arg "HOST_UID=${HOST_UID}" \
   --build-arg "HOST_GID=${HOST_GID}" \
   -t "${IMAGE}" \
@@ -69,6 +78,7 @@ docker build \
 
 DOCKER_RUN=(
   docker run --rm
+  --name "${GRADLE_LOCK_CONTAINER}"
   -e IN_LOCAL_CI_CONTAINER=1
   -e "LOCAL_CI_OFFLINE=${LOCAL_CI_OFFLINE:-}"
   -v "${REPO}:/work"
@@ -82,7 +92,7 @@ DOCKER_RUN+=("${IMAGE}" bash scripts/local-ci.sh)
 
 echo "==> Running CI checks in container…"
 START=$(date +%s)
-if "${DOCKER_RUN[@]}"; then
+if gradle_lock_run "${DOCKER_RUN[@]}"; then
   echo "==> LOCAL CI PASSED in $(( $(date +%s) - START ))s — safe to push."
 else
   rc=$?

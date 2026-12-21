@@ -66,8 +66,9 @@ green_pr_run() { # $1 = commit: a successful ci.yml pull_request run of THIS rep
 }
 if [ -n "${PR_NUM:-}" ]; then
   # Path 2 (the lookup in release.yml found no run on the tagged commit and took
-  # the PR number from the subject, e.g. a squash commit or a rebase-merged
-  # commit): the PR must have been merged as exactly this commit, and its head
+  # the PR number from the subject, i.e. a squash-era commit from before
+  # 2026-11-13 whose subject ends in "(#NN)"): the PR must have been merged as
+  # exactly this commit, and its head
   # (RUN_HEAD_SHA) must have been green in a pull_request run of its own. The
   # lookup alone also accepts a dispatch run on that head.
   pr_merged_as_sha "$PR_NUM"

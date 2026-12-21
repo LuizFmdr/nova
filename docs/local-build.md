@@ -63,6 +63,20 @@ Reset the cache (forces a cold run again):
 docker volume rm unraidcontrol-gradle
 ```
 
+### Runs are serialised
+
+Every worktree shares that one volume, and two Gradle runs on it at the same
+time collide. `local-ci.sh` and `store-screenshots.sh` therefore take an
+exclusive `flock` (`scripts/lib/gradle-lock.sh`) before any container
+starts; a second run prints who holds the lock and waits its turn. The
+container is named `unraidcontrol-localci-<worktree directory name>`, and the
+lock is released on every exit path.
+
+- `LOCAL_CI_LOCK`: lock file (default `${XDG_RUNTIME_DIR:-/tmp}/unraidcontrol-gradle.lock`;
+  the holder is written to `<lock>.holder`).
+- `LOCAL_CI_LOCK_WAIT`: seconds to wait (default 3600); on timeout the run
+  exits non-zero and names the holder.
+
 The project's `app/build/` and `.gradle/configuration-cache/` are written
 into the bind-mounted working tree (owned by your host user), exactly as a
 host build would.
