@@ -15,6 +15,10 @@ release version + date and opens a fresh `[Unreleased]`.
 
 ## [Unreleased]
 
+## [0.1.49-beta1] - 2026-12-21
+
+Beta: the first beta of the 0.1.49 cycle. Please look at these on a real phone. Alerts outside the app are off by default: switch them on under Settings, Notifications, allow notifications, and use "Send test notification". Try the demo server ("Try the demo" on the "No server configured" screen). Open the Array, Docker and VMs tabs of a server whose key is wrong or lacks a permission and check that the reason shown makes sense. With a read-only (VIEWER) key, the action buttons should be gone and "View only" shown. In the Add server sheet, "Test" should now reject a wrong key.
+
 ### Added
 
 - **The Array, Docker and VMs tabs now say why they could not load** — instead of "Can't reach the

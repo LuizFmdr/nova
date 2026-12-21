@@ -85,6 +85,7 @@ Native Android client for Unraid NAS servers (Kotlin + Jetpack Compose, Apollo G
 | **v0.1.47**          | **release** | Stable promotion of the 0.1.47 cycle (beta1, beta2): NOVA no longer installs updates itself, "Download" opens the release file in the browser (ADR-0046); notice and Settings show the same latest version; Play Protect notice documented; #306, #307, #312, #331                                            |
 | v0.1.48-beta1        | pre-release | Beta: a "Needs attention" card on the Overview (only when needed), container search with a clear button and Compose grouping (Settings, Layout, Docker view); groundwork for later alerts; API key permissions and store listing documented; #335, #336, #339, #341-#343                                      |
 | **v0.1.48**          | **release** | Stable promotion of the 0.1.48 cycle (beta1): a "Needs attention" card on the Overview (only when needed), container search with a clear button and Compose grouping of the Docker view; groundwork for later alerts; #335, #336, #339, #341-#343 **(Latest)**                                                |
+| v0.1.49-beta1        | pre-release | Beta: alerts outside the app (opt-in, Settings, Notifications), a demo mode, the reason shown when a tab cannot load, no buttons the API key cannot use, "Test" checks the key, one-step container restart on Unraid API 4.36+, redirect safety; #217, #315, #316, #321, #345, #354, #356                     |
 
 ## Stack
 
