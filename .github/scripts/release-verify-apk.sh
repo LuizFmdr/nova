@@ -14,6 +14,9 @@
 #                         sets no applicationIdSuffix; verified on the v0.1.41 APK)
 #   ANDROID_HOME / ANDROID_SDK_ROOT  SDK root; highest build-tools/*/ is used
 #   BUILD_TOOLS_DIR       optional, overrides the build-tools lookup (local testing)
+#   EXPECTED_CERT_SHA256_OVERRIDE
+#                         optional, rehearsal only: replaces the pinned signer digest below
+#                         (ci.yml signs with a throwaway key); never set in release.yml
 set -euo pipefail
 
 fail() { echo "::error::APK verify: $*"; exit 1; }
@@ -23,6 +26,17 @@ fail() { echo "::error::APK verify: $*"; exit 1; }
 # (gh release download v0.1.41); the v0.1.40-beta1 APK carries the same digest.
 # If the signing key is ever rotated, update this value in the same PR.
 EXPECTED_CERT_SHA256="9f86baa17c1208004d9284e99597f77276c77301b06340b10075c793152b6824"
+
+# Rehearsal only (ci.yml, job build-release): the pull request run signs the APK
+# with a throwaway key and sets EXPECTED_CERT_SHA256_OVERRIDE to that key's
+# certificate digest, so every other check runs against the real script.
+# release.yml never sets it, so the production path keeps the pinned digest
+# above. The override is announced loudly whenever it is in effect.
+if [ -n "${EXPECTED_CERT_SHA256_OVERRIDE:-}" ]; then
+  EXPECTED_CERT_SHA256=$(printf '%s' "$EXPECTED_CERT_SHA256_OVERRIDE" | tr 'A-F' 'a-f')
+  [[ "$EXPECTED_CERT_SHA256" =~ ^[0-9a-f]{64}$ ]] || fail "EXPECTED_CERT_SHA256_OVERRIDE is not a 64-digit hexadecimal SHA-256."
+  echo "::warning::REHEARSAL ONLY: EXPECTED_CERT_SHA256_OVERRIDE is set; the signer is compared with $EXPECTED_CERT_SHA256, NOT with the pinned release key. A release run must never see this."
+fi
 
 : "${APK:?APK is required}" "${TAG:?TAG is required}" "${EXPECTED_VERSION_CODE:?EXPECTED_VERSION_CODE is required}"
 EXPECTED_PACKAGE="${EXPECTED_PACKAGE:-io.github.nofuturekid.nova}"

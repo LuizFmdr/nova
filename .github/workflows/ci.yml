@@ -38,7 +38,10 @@ name: CI
 # back to the debug key, and uploads the `direct` APK as `app-release`. The
 # release key lives only in the GitHub environment `release` (limited to v*
 # tags); release.yml signs that very artifact at the tag in its `sign` job and
-# proves that only the signature changed.
+# proves that only the signature changed. The same job rehearses that sign job
+# on every run (issue #253): release-sign.sh and release-verify-apk.sh run on
+# this run's own `direct` APK with a throwaway key generated in the job, so a
+# defect in either script turns the pull request red instead of costing a tag.
 on:
   pull_request:
   workflow_dispatch:
@@ -138,7 +141,11 @@ jobs:
           #     change should be validated by a real build, but codeql/
           #     release/dependency-submission changes cannot affect
           #     whether the app compiles — treat them as non-build (docs-like).
-          BUILD_AFFECTING=$(echo "$CHANGED" | grep -E '^app/|^gradle/|^gradlew$|^gradlew\.bat$|^settings\.gradle\.kts$|^build\.gradle\.kts$|^gradle\.properties$|^\.github/workflows/ci\.yml$' || true)
+          #   ^.github/scripts/      the release scripts (release-sign.sh,
+          #     release-verify-apk.sh, ...): the build-release job rehearses
+          #     them against this run's release APK (issue #253), so an edit
+          #     needs a real build to be rehearsed.
+          BUILD_AFFECTING=$(echo "$CHANGED" | grep -E '^app/|^gradle/|^gradlew$|^gradlew\.bat$|^settings\.gradle\.kts$|^build\.gradle\.kts$|^gradle\.properties$|^\.github/workflows/ci\.yml$|^\.github/scripts/' || true)
           if [ -n "$BUILD_AFFECTING" ]; then
             echo "Build-affecting files changed → full build:"
             echo "  build: ${BUILD_AFFECTING//$'\n'/$'\n'  build: }"
@@ -204,7 +211,8 @@ jobs:
   # the build fails if either release APK carries the pinned release
   # certificate, however the key got there (a later step, a changed
   # build.gradle.kts). release.yml replaces the debug signature with the
-  # release signature at the tag.
+  # release signature at the tag. The last step rehearses that release step with
+  # a throwaway key (issue #253); it needs no secret and no repository key.
   build-release:
     needs: setup
     if: needs.setup.outputs.code == 'true'
@@ -310,6 +318,58 @@ jobs:
           path: app/build/outputs/mapping/directRelease/mapping.txt
           retention-days: 90
           if-no-files-found: error
+
+      # Rehearsal of the sign job of release.yml (issue #253), on this run's own
+      # `direct` release APK. release-sign.sh and release-verify-apk.sh are called
+      # exactly as release.yml calls them (same env inputs), but with a keystore
+      # generated here with keytool: no repository or environment secret is read,
+      # the key exists only in $RUNNER_TEMP, is random per run and is deleted at
+      # the end of the step. Every check of both scripts runs, except that the
+      # signer is compared with the throwaway certificate instead of the pinned
+      # release certificate, through the one override
+      # EXPECTED_CERT_SHA256_OVERRIDE (release.yml never sets it; the script
+      # prints a warning whenever it is in effect). The result is not uploaded.
+      # The variables are exported only inside this step, so the "no signing
+      # variable in this job" check of the first step is unaffected.
+      - name: Rehearse release signing and verification (throwaway key)
+        run: |
+          set -euo pipefail
+          REH="$RUNNER_TEMP/rehearsal"
+          trap 'rm -rf "$REH"' EXIT
+          (umask 077; mkdir -p "$REH/signed")
+
+          IN=$(find app/build/outputs/apk/direct/release -maxdepth 1 -name '*.apk' | sort | head -1)
+          [ -n "$IN" ] || { echo "::error::No direct release APK to rehearse with."; exit 1; }
+
+          # versionName and versionCode from source, the way release-guard.sh reads them.
+          gradle_field() {
+            local vals
+            vals=$(sed -nE "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\"?([^\"[:space:]]+)\"?.*/\1/p" app/build.gradle.kts | sort -u)
+            [ "$(printf '%s\n' "$vals" | grep -c .)" = 1 ] || { echo "::error::app/build.gradle.kts does not assign $1 exactly once with one value."; exit 1; }
+            printf '%s\n' "$vals"
+          }
+          VNAME=$(gradle_field versionName)
+          VCODE=$(gradle_field versionCode)
+
+          # Throwaway key: random passwords, never printed; keytool reads them from the environment.
+          KEYSTORE_PASSWORD=$(openssl rand -hex 16)
+          KEY_PASSWORD="$KEYSTORE_PASSWORD" # PKCS12 uses one password for store and key
+          KEY_ALIAS=rehearsal
+          KEYSTORE="$REH/throwaway.p12"
+          export KEYSTORE_PASSWORD KEY_PASSWORD KEY_ALIAS KEYSTORE
+          keytool -genkeypair -storetype PKCS12 -keystore "$KEYSTORE" \
+            -storepass:env KEYSTORE_PASSWORD -keypass:env KEY_PASSWORD \
+            -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 2 \
+            -dname "CN=NOVA CI rehearsal (throwaway)"
+          CERT_SHA256=$(keytool -exportcert -keystore "$KEYSTORE" -storepass:env KEYSTORE_PASSWORD -alias "$KEY_ALIAS" | sha256sum | cut -d' ' -f1)
+          echo "Throwaway signer certificate SHA-256: $CERT_SHA256"
+
+          .github/scripts/release-sign.sh sign "$IN" "$REH/signed/$(basename "$IN")"
+
+          APK=$(find "$REH/signed" -maxdepth 1 -name '*.apk') \
+            TAG="v$VNAME" EXPECTED_VERSION_CODE="$VCODE" \
+            EXPECTED_CERT_SHA256_OVERRIDE="$CERT_SHA256" \
+            .github/scripts/release-verify-apk.sh
 
   # Unit tests (ADR-0036). The repo carries real JVM unit tests
   # (app/src/test/...: UpdateControllerTest, StaleCrossServerTest) plus
