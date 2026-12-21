@@ -12,6 +12,9 @@ interface AlertStateStore {
     suspend fun get(serverId: String): ServerAlertState
     suspend fun put(serverId: String, state: ServerAlertState)
 
+    /** Like [put], but only while the server is still saved; the check and the write are one transaction, so a concurrent delete cannot leave state behind. Returns whether it wrote. */
+    suspend fun putIfServerSaved(serverId: String, state: ServerAlertState): Boolean
+
     /** Forgets one server, for example when its entry is deleted. */
     suspend fun remove(serverId: String)
 
@@ -26,6 +29,8 @@ class SettingsAlertStateStore @Inject constructor(
 ) : AlertStateStore {
     override suspend fun get(serverId: String): ServerAlertState = store.alertStateFor(serverId)
     override suspend fun put(serverId: String, state: ServerAlertState) = store.setAlertState(serverId, state)
+    override suspend fun putIfServerSaved(serverId: String, state: ServerAlertState): Boolean =
+        store.setAlertStateIfServerSaved(serverId, state)
     override suspend fun remove(serverId: String) = store.clearAlertState(serverId)
     override suspend fun clear() = store.clearAllAlertStates()
 }

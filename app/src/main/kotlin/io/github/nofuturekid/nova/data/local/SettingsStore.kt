@@ -67,10 +67,10 @@ data class ServerSnapshot(
 )
 
 @Singleton
-class SettingsStore @Inject constructor(
-    @param:ApplicationContext private val context: Context,
-) {
-    private val ds = context.dataStore
+class SettingsStore internal constructor(private val ds: DataStore<Preferences>) {
+    @Inject
+    constructor(@ApplicationContext context: Context) : this(context.dataStore)
+
     private val json = Json { ignoreUnknownKeys = true }
 
     val servers: Flow<List<Server>> = ds.data.map { decodeServers(it) }
@@ -252,6 +252,22 @@ class SettingsStore @Inject constructor(
         ds.edit { prefs ->
             prefs[Keys.AlertStates] = json.encodeToString(decodeAlertStates(prefs) + (serverId to state))
         }
+    }
+
+    /**
+     * [setAlertState] only while [serverId] is a saved server, the check and the write in one edit.
+     * A delete that lands first wins: the state is not written and the result is false. Without this,
+     * a check that already read the server list could write the state back after the delete removed it.
+     */
+    suspend fun setAlertStateIfServerSaved(serverId: String, state: ServerAlertState): Boolean {
+        var written = false
+        ds.edit { prefs ->
+            if (decodeServers(prefs).any { it.id == serverId }) {
+                prefs[Keys.AlertStates] = json.encodeToString(decodeAlertStates(prefs) + (serverId to state))
+                written = true
+            }
+        }
+        return written
     }
 
     suspend fun clearAlertState(serverId: String) {

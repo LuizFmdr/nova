@@ -13,6 +13,7 @@ import io.github.nofuturekid.nova.data.model.ArrayState
 import io.github.nofuturekid.nova.data.model.AttentionTarget
 import io.github.nofuturekid.nova.data.model.NotifImportance
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -46,7 +47,8 @@ class AlertCheckRunnerTest {
     private lateinit var settings: SettingsStore
     private lateinit var notifier: AlertNotifier
     private lateinit var nm: NotificationManager
-    private val states = InMemoryAlertStateStore()
+    // Asks the stored server list, as the real store does, so a delete during a check is seen by the write.
+    private val states = InMemoryAlertStateStore { id -> settings.servers.first().any { it.id == id } }
     private val probe = FakeServerProbe()
     private var workCancelled = 0
 

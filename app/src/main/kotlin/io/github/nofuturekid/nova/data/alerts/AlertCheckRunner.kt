@@ -69,15 +69,13 @@ class AlertCheckRunner internal constructor(
         val previous = states.get(server.id)
         val evaluation = evaluateAlerts(ref, previous, result.loadedNotifications, result.loadedArray, level)
         val posted = notifier.post(ref, evaluation)
-        // Not stored when Android refused the post, so the next check tries again. Not stored either
-        // when the server was deleted while the check ran, which would leave state nobody removes.
+        // Not stored when Android refused the post, so the next check tries again. Whether the server
+        // is still saved and the write are one DataStore transaction, so a delete that lands first wins
+        // and no state is left behind that nobody removes.
         // The last-check record is for the settings line only; it changes nothing that is posted.
-        if (posted && stillSaved(server.id)) {
-            states.put(server.id, evaluation.nextState.copy(lastCheck = CheckRecord(now(), result.toOutcome())))
+        if (posted) {
+            states.putIfServerSaved(server.id, evaluation.nextState.copy(lastCheck = CheckRecord(now(), result.toOutcome())))
         }
         return ServerCheck(ref, result, posted = evaluation.toPost.size, folded = evaluation.foldedCount)
     }
-
-    private suspend fun stillSaved(serverId: String): Boolean =
-        settings.servers.first().any { it.id == serverId }
 }
