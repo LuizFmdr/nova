@@ -44,8 +44,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.platform.LocalContext
-import android.content.Intent
 import androidx.core.net.toUri
 import io.github.nofuturekid.nova.data.model.Access
 import io.github.nofuturekid.nova.data.model.Container
@@ -92,6 +90,7 @@ fun ContainerDetailSheet(
     onRestart: (Container) -> Unit,
     onStop: (Container) -> Unit,
     onUpdate: (Container) -> Unit,
+    onOpenWebUi: (title: String, url: String) -> Unit,
     /** May the key start, stop, restart and update containers? Only [Access.Denied] hides the buttons (#315). */
     control: Access = Access.Unknown,
 ) {
@@ -277,7 +276,6 @@ fun ContainerDetailSheet(
             }
             container.webUiUrl?.let { url ->
                 Spacer(Modifier.height(8.dp))
-                val context = LocalContext.current
                 // Macvlan / ipvlan containers (br0 etc.) are reachable on
                 // their own LAN IP, not the Unraid host's. The unraid-api's
                 // resolved webUiUrl substitutes [IP] with the host's IP,
@@ -289,14 +287,7 @@ fun ContainerDetailSheet(
                     ?.let { ip -> replaceUrlHost(url, ip) }
                     ?: url
                 UnraidButton(
-                    onClick = {
-                        runCatching {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, targetUrl.toUri())
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        }
-                    },
+                    onClick = { onOpenWebUi(container.name, targetUrl) },
                     label = "Open Web UI",
                     modifier = Modifier.fillMaxWidth(),
                     variant = BtnVariant.Tonal,

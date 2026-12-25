@@ -140,7 +140,7 @@ class ViewOnlyControlsTest {
         ContainerDetailSheet(
             container = c, serverBaseUrl = "", liveStats = null, isUpdating = false,
             onFetchLogs = { null }, onRefresh = {}, onDismiss = {},
-            onStart = {}, onRestart = {}, onStop = {}, onUpdate = {}, control = control,
+            onStart = {}, onRestart = {}, onStop = {}, onUpdate = {}, onOpenWebUi = { _, _ -> }, control = control,
         )
     }
 

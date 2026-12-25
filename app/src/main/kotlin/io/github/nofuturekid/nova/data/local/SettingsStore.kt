@@ -44,6 +44,7 @@ private object Keys {
     val LastUpdateCheck     = longPreferencesKey("last_update_check")
     val DismissedUpdateTag  = stringPreferencesKey("dismissed_update_tag")
     val CertPins              = stringPreferencesKey("local_cert_pins_json")
+    val WebUiCertPins         = stringPreferencesKey("webui_cert_pins_json")
     val AlertStates           = stringPreferencesKey("alert_state_json")
     val AlertsEnabled         = booleanPreferencesKey("alerts_enabled")
     val AlertsIntervalMin     = intPreferencesKey("alerts_interval_min")
@@ -93,8 +94,8 @@ class SettingsStore internal constructor(private val ds: DataStore<Preferences>)
     /** server id → pinned local-cert SHA-256 (colon-separated hex). */
     val certPins: Flow<Map<String, String>> = ds.data.map { decodePins(it) }
 
-    private fun decodePins(prefs: Preferences): Map<String, String> =
-        prefs[Keys.CertPins]?.let {
+    private fun decodePins(prefs: Preferences, key: Preferences.Key<String> = Keys.CertPins): Map<String, String> =
+        prefs[key]?.let {
             runCatching { json.decodeFromString<Map<String, String>>(it) }.getOrDefault(emptyMap())
         } ?: emptyMap()
 
@@ -108,6 +109,15 @@ class SettingsStore internal constructor(private val ds: DataStore<Preferences>)
     suspend fun clearPin(serverId: String) {
         val next = certPins.first().toMutableMap().apply { remove(serverId) }
         ds.edit { it[Keys.CertPins] = json.encodeToString(next) }
+    }
+
+    /** host:port → pinned SHA-256 of a self-signed certificate a container web UI presented. */
+    val webUiCertPins: Flow<Map<String, String>> = ds.data.map { decodePins(it, Keys.WebUiCertPins) }
+
+    suspend fun setWebUiPin(hostPort: String, sha256: String) {
+        ds.edit { prefs ->
+            prefs[Keys.WebUiCertPins] = json.encodeToString(decodePins(prefs, Keys.WebUiCertPins) + (hostPort to sha256))
+        }
     }
 
     /**

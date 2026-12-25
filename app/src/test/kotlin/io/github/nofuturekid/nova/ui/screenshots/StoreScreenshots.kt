@@ -309,7 +309,7 @@ class StoreScreenshots {
                     isUpdating = false,
                     onFetchLogs = { emptyList<LogLine>() },
                     onRefresh = {}, onDismiss = {},
-                    onStart = {}, onRestart = {}, onStop = {}, onUpdate = {},
+                    onStart = {}, onRestart = {}, onStop = {}, onUpdate = {}, onOpenWebUi = { _, _ -> },
                 )
             }
         }

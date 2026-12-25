@@ -216,7 +216,8 @@ fun GetDockerContainersQuery.Data.toContainers(): List<Container> =
             volumes = parseMountsArray(c.mounts),
             updateStatus = deriveUpdateStatus(c.isUpdateAvailable, c.isRebuildReady),
             webUiUrl = c.webUiUrl?.takeIf { it.isNotBlank() },
-            networkIp = parseContainerNetworkIp(c.networkSettings),
+            // A published port means the container is reached through the host's address.
+            networkIp = if (c.ports.any { it.publicPort != null }) null else parseContainerNetworkIp(c.networkSettings),
             composeProject = parseComposeProject(c.labels),
         )
     }
@@ -602,10 +603,11 @@ private fun Long.kbToTb():     Double = this / 1_000_000_000.0
 private fun Long.bytesToGib(): Double = this / 1_073_741_824.0
 
 /**
- * Pick a LAN-routable IP from the container's `NetworkSettings.Networks`
- * block. Returns null for bridge-mode containers (where the URL should
- * keep using the host's IP + mapped port) and for any container whose
- * networks all share the default-bridge name.
+ * Pick the container's own IP from its `NetworkSettings.Networks` block.
+ * Returns null for any container whose networks all share the
+ * default-bridge name. Only call it for containers without a published
+ * port: on a user-defined bridge this returns the internal Docker IP,
+ * which is not reachable from the LAN.
  *
  * The Docker `NetworkSettings` JSON looks roughly like:
  * ```
@@ -615,8 +617,8 @@ private fun Long.bytesToGib(): Double = this / 1_073_741_824.0
  * } }
  * ```
  * We prefer the first entry whose key is not `bridge` and whose IPAddress
- * is non-empty — that's where macvlan / ipvlan / custom-bridge containers
- * surface their LAN-routable IP.
+ * is non-empty — that's where macvlan / ipvlan containers surface their
+ * LAN IP.
  */
 fun parseContainerNetworkIp(raw: Any?): String? {
     val ns = raw as? Map<*, *> ?: return null

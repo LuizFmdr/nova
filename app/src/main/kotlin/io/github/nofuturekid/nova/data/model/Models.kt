@@ -184,12 +184,12 @@ data class Container(
      *  (e.g. `http://192.168.1.2:8989` for Sonarr). Null when the
      *  template has no WebUI declaration. */
     val webUiUrl: String?,
-    /** LAN-routable IP the container has on a non-default Docker
-     *  network (e.g. a macvlan/ipvlan `br0`). Null for bridge-mode
-     *  containers — those are reachable via the host's IP and the
-     *  mapped host port, so [webUiUrl] from the template is already
-     *  correct. When non-null, the UI substitutes this for the host
-     *  portion of [webUiUrl] before opening the browser. */
+    /** The container's own LAN IP on a macvlan/ipvlan network (e.g.
+     *  `br0`), where it publishes no port. Null for containers with a
+     *  published port, on the default or a user-defined bridge — those
+     *  are reachable via the host's IP and the mapped host port, so
+     *  [webUiUrl] from the template is already correct. When non-null,
+     *  the UI substitutes this for the host portion of [webUiUrl]. */
     val networkIp: String?,
     /** Docker Compose project the container belongs to (the label
      *  `com.docker.compose.project`). Null when the container has no such
