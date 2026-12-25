@@ -55,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.nofuturekid.nova.data.api.TrustDecision
 import io.github.nofuturekid.nova.data.api.decidePinnedTrust
@@ -115,8 +117,12 @@ fun WebUiScreen(
             sslPrompt?.let { answer(it, trust = false) }
             fileCallback?.onReceiveValue(null)
             fileCallback = null
+            CookieManager.getInstance().flush()
         }
     }
+
+    // WebView writes cookies to disk late; without this, a login is lost when the app is closed soon after it.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { CookieManager.getInstance().flush() }
 
     BackHandler(enabled = canGoBack) { webView?.goBack() }
 

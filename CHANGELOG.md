@@ -20,7 +20,8 @@ release version + date and opens a fresh `[Unreleased]`.
 - **A container's web UI opens inside the app** — "Open Web UI" shows the page in
   NOVA instead of the browser, with reload, open-in-browser, file uploads and
   downloads. A self-signed certificate is used only after you confirm it once for
-  that address; if it changes later, NOVA asks again.
+  that address; if it changes later, NOVA asks again. Logins are kept when you
+  close the app, for as long as the web app itself allows.
 
 ### Fixed
 
