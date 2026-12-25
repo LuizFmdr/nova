@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import dagger.hilt.android.EntryPointAccessors
 import io.github.nofuturekid.nova.data.alerts.AlertsEntryPoint
 import io.github.nofuturekid.nova.data.model.Server
@@ -25,7 +26,9 @@ import io.github.nofuturekid.nova.ui.screens.server.AddEditServerSheet
 import io.github.nofuturekid.nova.ui.screens.server.ServerListScreen
 import io.github.nofuturekid.nova.ui.screens.settings.AboutLibrariesScreen
 import io.github.nofuturekid.nova.ui.screens.settings.SettingsScreen
+import io.github.nofuturekid.nova.ui.screens.webui.WebUiScreen
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.serialization.Serializable
 
 object Routes {
     const val Main       = "main"
@@ -35,6 +38,10 @@ object Routes {
     const val Plugins    = "plugins"
     const val Network    = "network"
 }
+
+/** A container's web UI, opened inside the app. */
+@Serializable
+data class WebUiRoute(val title: String, val url: String)
 
 @Composable
 fun AppNavGraph() {
@@ -58,6 +65,7 @@ fun AppNavGraph() {
                 onOpenServerList = { navController.navigate(Routes.ServerList) },
                 onOpenSettings = { navController.navigate(Routes.Settings) },
                 onAddServer = { sheetServer = SheetTarget.New },
+                onOpenWebUi = { title, url -> navController.navigate(WebUiRoute(title, url)) },
             )
         }
         composable(Routes.ServerList) {
@@ -83,6 +91,10 @@ fun AppNavGraph() {
         }
         composable(Routes.Network) {
             NetworkScreen(onBack = { navController.popBackStack() })
+        }
+        composable<WebUiRoute> { entry ->
+            val route = entry.toRoute<WebUiRoute>()
+            WebUiScreen(title = route.title, url = route.url, onClose = { navController.popBackStack() })
         }
     }
     }

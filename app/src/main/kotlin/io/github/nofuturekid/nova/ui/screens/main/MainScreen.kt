@@ -98,6 +98,7 @@ fun MainScreen(
     onOpenServerList: () -> Unit,
     onOpenSettings: () -> Unit,
     onAddServer: () -> Unit,
+    onOpenWebUi: (title: String, url: String) -> Unit,
     vm: MainViewModel = hiltViewModel(),
 ) {
     val t = UnraidTheme.colors
@@ -393,6 +394,8 @@ fun MainScreen(
             onRefresh = { vm.refresh() },
             onDismiss = { setOpenContainer(null) },
             onStart   = { vm.startContainer(it); setOpenContainer(null) },
+            // Close the sheet first, so the Docker poll gate leaves its "sheet open" state.
+            onOpenWebUi = { title, url -> setOpenContainer(null); onOpenWebUi(title, url) },
             onRestart = { c ->
                 confirm = ConfirmRequest(
                     title = "Restart ${c.name}?",
