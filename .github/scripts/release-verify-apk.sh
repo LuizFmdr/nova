@@ -10,7 +10,7 @@
 #   TAG                   tag name, e.g. v0.1.41 (required)
 #   EXPECTED_VERSION_CODE versionCode the source at the tagged commit declares (required);
 #                         release-guard.sh has already checked it is > the previous tag's
-#   EXPECTED_PACKAGE      optional, default io.github.nofuturekid.nova (the `direct` flavor
+#   EXPECTED_PACKAGE      optional, default io.github.luizfmdr.nova (the `direct` flavor
 #                         sets no applicationIdSuffix; verified on the v0.1.41 APK)
 #   ANDROID_HOME / ANDROID_SDK_ROOT  SDK root; highest build-tools/*/ is used
 #   BUILD_TOOLS_DIR       optional, overrides the build-tools lookup (local testing)
@@ -39,7 +39,7 @@ if [ -n "${EXPECTED_CERT_SHA256_OVERRIDE:-}" ]; then
 fi
 
 : "${APK:?APK is required}" "${TAG:?TAG is required}" "${EXPECTED_VERSION_CODE:?EXPECTED_VERSION_CODE is required}"
-EXPECTED_PACKAGE="${EXPECTED_PACKAGE:-io.github.nofuturekid.nova}"
+EXPECTED_PACKAGE="${EXPECTED_PACKAGE:-io.github.luizfmdr.nova}"
 [ -f "$APK" ] || fail "APK not found: $APK"
 
 BT="${BUILD_TOOLS_DIR:-}"

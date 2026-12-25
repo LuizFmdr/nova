@@ -13,8 +13,8 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "io.github.nofuturekid.nova"
-        minSdk = 26
+        applicationId = "io.github.luizfmdr.nova"
+        minSdk = 29
         targetSdk = 36
         versionCode = 135
         versionName = "0.1.49-beta1"
